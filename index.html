@@ -225,9 +225,9 @@ ruby rt{font-size:.45em;font-weight:700}
 </div>
 <div id="rotate">よこむきに して あそんでね</div>
 
-<script src="matter.min.js?v=128"></script>
-<script src="gen.js?v=128"></script>
-<script src="gen_table.js?v=128"></script><script src="looks.js?v=128"></script><script src="modes.js?v=128"></script><script src="stages.js?v=128"></script>
+<script src="matter.min.js?v=129"></script>
+<script src="gen.js?v=129"></script>
+<script src="gen_table.js?v=129"></script><script src="looks.js?v=129"></script><script src="modes.js?v=129"></script><script src="stages.js?v=129"></script>
 <script>
 "use strict";
 // 改善ループ1（2026-11-17）: 丸を 2 つ以上 1 つの道にすると、つなぎの線で三角のとがりが出ていた（雲など）。一周する丸は始点へ移ってから描く
@@ -862,7 +862,12 @@ function render(){
     if(TH.lava){ctx.strokeStyle="#ff6a0088";ctx.lineWidth=3;for(let k=0;k<5;k++){const x=(k*263+top*3)%W;ctx.beginPath();ctx.moveTo(x,top+30);ctx.lineTo(x+20,top+80);ctx.lineTo(x+5,top+130);ctx.stroke();}}
     if(top>-100&&!TH.noGrass){ctx.fillStyle=TH.grass[0];ctx.fillRect(-100,top,W+200,14);ctx.fillStyle=TH.grass[1];ctx.fillRect(-100,top+14,W+200,5);if(TH.gtop)GPAT[TH.gtop](top);
       if(TH.deco==="candy"){ctx.fillStyle="#ffffff";for(let x=-100;x<W+100;x+=26){ctx.beginPath();ctx.arc(x,top+19,6,0,Math.PI);ctx.fill();}}}
+    if(b.plugin.ice){ // 氷の地面は水色でつやを付ける（見てすべると分かるように・11-24）
+      ctx.fillStyle="#c8ecffe0";ctx.fill(gp);ctx.strokeStyle="#ffffffcc";ctx.lineWidth=5;
+      const xs=poly.map(p=>p[0]),x0=Math.min(...xs),x1=Math.max(...xs);
+      for(let x=x0+20;x<x1;x+=70){ctx.beginPath();ctx.moveTo(x,top+10);ctx.lineTo(x+26,top+40);ctx.stroke();}}
     ctx.restore();
+    if(b.plugin.ice){ctx.strokeStyle="#5ab8e8";ctx.lineWidth=4;ctx.stroke(gp);}
     if(TH.glow){ctx.shadowColor=TH.glow;ctx.shadowBlur=14;}
     ctx.strokeStyle=TH.edge;ctx.lineWidth=TH.edgeW||3;ctx.stroke(gp);ctx.shadowBlur=0;
     if(TH.rough){ctx.save();ctx.translate(2,-1.5);ctx.globalAlpha=.5;ctx.lineWidth=1.5;ctx.stroke(gp);ctx.restore();}}
@@ -1040,6 +1045,6 @@ if(location.hash==="#test"){
   };
 }
 </script>
-<script src="ui.js?v=128"></script>
+<script src="ui.js?v=129"></script>
 </body>
 </html>

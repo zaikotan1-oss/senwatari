@@ -5,7 +5,7 @@
      "ball"  ボールをカゴへ        "btn"  goal 印のボタンを全部押す
    L.objs: 部品の並び {k:種類, ...}。id を持つ部品は、ボタンの act で動き出す（門が開く・橋が出る・足場が動く・扇風機が回る・目覚ましが鳴る）
      btn gate bridge plat spin conv spring jump toge fan grav warp pool balloon domino ball box basket oji saw cannon guy bees lever
-     lever {x,y,len,dens,a0}: 真ん中をくぎで留めた板（てこ・シーソー）。btn の side:"d" は天井のボタン（下から押す）。oji の pass:1 は線が通りぬける（当たれば起きる）。btn の by:"thing" は線と車以外だけ、by:"car" は車だけ。saw の free:1 は布団なし。warp の only:"car"/"ball" は車だけ／ボールだけ通す、stop:1 は出口で止まってまっすぐ落ちる
+     lever {x,y,len,dens,a0}: 真ん中をくぎで留めた板（てこ・シーソー）。btn の side:"d" は天井のボタン（下から押す）。oji の pass:1 は線が通りぬける（当たれば起きる）。btn の by:"thing" は線と車以外だけ、by:"car" は車だけ。btn の fix:1 は止まる線（fixed）でも押せる（11-24）。saw の free:1 は布団なし。warp の only:"car"/"ball" は車だけ／ボールだけ通す、stop:1 は出口で止まってまっすぐ落ちる
    古い形（L.mode と L.btns/gate/bridge/oji/saw/bed/cannon）は normalize で部品に直す */
 const MODE=(()=>{
   const M={};let FZ=[],P=[],G=[],byId={},flagDone=false,doneT=0,flashT=0,warpCD=new Map(),talkQ=[];
@@ -81,7 +81,7 @@ const MODE=(()=>{
     guy(o){o.body=ST(Bodies.rectangle(o.x,o.y-40,40,80,{isStatic:true}));o.body.plugin.guy=o;},
     bees(o){o.cd=o.delay||.4;o.left=o.n||8;o.list=[];},
   };
-  M.go=()=>{for(const b of FZ)Body.setStatic(b,false);FZ=[];}; // 線を離したら動き出す
+  M.go=()=>{for(const b of FZ){Body.setStatic(b,false);Body.setVelocity(b,{x:0,y:0});Body.setAngularVelocity(b,0);}FZ=[];}; // 線を離したら動き出す
   // ---------- 動かす ----------
   function activate(id){if(id[0]==="!"){for(const o of (byId[id.slice(1)]||[])){o.on=false;if(o.k==="cannon")for(const b of rocks)if(b.plugin.shell)b.plugin.dead=true;} // 大砲が止まったら出ている弾も消える
     tone(200,.3,"square",.05,80);return;} // "!id" は止める
@@ -92,7 +92,7 @@ const MODE=(()=>{
   const carOf=b=>cars.find(c=>!c.waiting&&(b===c.chassis||b===c.wA||b===c.wB));
   function moveCar(c,dx,dy){for(const b of [c.chassis,c.wA,c.wB])Body.setPosition(b,{x:b.position.x+dx,y:b.position.y+dy});}
   function touching(o,bd,by){ // ボタンの上に何か乗っているか
-    for(const b of dyn()){if(by==="line"&&!strokes.some(s=>s.body===b))continue;if(by==="thing"&&(strokes.some(s=>s.body===b)||carOf(b)))continue;if(by==="car"&&!carOf(b))continue;if(b.plugin&&(b.plugin.balloon))continue;
+    for(const b of (o.fix?[...dyn(),...strokes.map(s=>s.body).filter(b=>b.isStatic)]:dyn())){if(by==="line"&&!strokes.some(s=>s.body===b))continue;if(by==="thing"&&(strokes.some(s=>s.body===b)||carOf(b)))continue;if(by==="car"&&!carOf(b))continue;if(b.plugin&&(b.plugin.balloon))continue;
       const parts=b.parts.length>1?b.parts.slice(1):[b];if(Query.region(parts,bd).length)return true;}return false;}
   const KICK=[];
   M.step=()=>{const d=dt();for(const [bs,o] of KICK)for(const b2 of bs)Body.setVelocity(b2,{x:b2.velocity.x+o.vx,y:-o.v});KICK.length=0;if(flashT>0)flashT-=d;
@@ -135,7 +135,7 @@ const MODE=(()=>{
           const h=Math.max(1,bb.max.y-bb.min.y),f=Math.max(0,Math.min(1,(bb.max.y-o.y)/h));
           Body.applyForce(b,b.position,{x:0,y:-f*(o.k2||1.9)*b.mass*.001*engine.gravity.y});
           Body.setVelocity(b,{x:b.velocity.x*(1-.03*f),y:b.velocity.y*(1-.06*f)});}}
-      if(o.k==="balloon"&&!o.popped){const k=Math.max(.2,Math.min(1.8,1+(o.ball.position.y-o.y)/40)); // 元の高さでふわふわ止まる
+      if(o.k==="balloon"&&!o.popped&&!o.ball.isStatic&&!o.box.isStatic){const k=Math.max(.2,Math.min(1.8,1+(o.ball.position.y-o.y)/40)); // 元の高さでふわふわ止まる
         Body.applyForce(o.ball,o.ball.position,{x:0,y:-k*(o.ball.mass+o.box.mass)*.001*engine.gravity.y});}
       if(o.k==="cannon"&&running&&o.on){o.cd-=d;if(o.cd<=0){o.cd=o.iv||1;flashT=.15;
         const b=Bodies.circle(o.x,o.y,15,{density:.006,restitution:.2,friction:.3,frictionAir:0});b.plugin.rock=true;b.plugin.ball=true;b.plugin.shell=true;Composite.add(world,b);
@@ -244,8 +244,8 @@ const MODE=(()=>{
         ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.sign(dx)*24,y-Math.sign(dy)*24);ctx.stroke();}}
       ctx.save();ctx.translate(base[0],base[1]);ctx.rotate(Math.atan2(dy,dx)-Math.PI/2);ctx.fillStyle="#445";rr(-40,-6,80,18,6);ctx.fill();
       ctx.fillStyle=o.on?"#9ad8ff":"#889";const sp=o.on?time*20:0;for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(Math.cos(sp+k*2.1)*22,-10,14,6,0,0,7);ctx.fill();}ctx.restore();},
-    grav(o){ctx.fillStyle="#b070ff18";ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle="#b070ff80";ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeRect(o.x,o.y,o.w,o.h);ctx.setLineDash([]);
-      for(let i=0;i<3;i++)for(let j=0;j<2;j++){const t=(time*.8+i*.3)%1;arrow(o.x+(i+.5)*o.w/3+o.gx*t*20,o.y+(j+.5)*o.h/2+o.gy*t*20,o.gx,o.gy,"#b070ffa0");}},
+    grav(o){ctx.fillStyle="#b070ff2c";ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle="#b070ffb0";ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeRect(o.x,o.y,o.w,o.h);ctx.setLineDash([]);
+      for(let i=0;i<3;i++)for(let j=0;j<2;j++){const t=(time*.8+i*.3)%1;arrow(o.x+(i+.5)*o.w/3+o.gx*t*20,o.y+(j+.5)*o.h/2+o.gy*t*20,o.gx,o.gy,"#9a50f0e0");}},
     warp(o){for(const [x,y] of [o.a,o.b]){for(let k=0;k<3;k++){ctx.strokeStyle=`hsla(${(time*120+k*40)%360},90%,60%,.9)`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,o.r-k*9,time*3+k,time*3+k+4.5);ctx.stroke();}}},
     pool(o){ctx.fillStyle="#3aa0ff70";ctx.fillRect(o.x0,o.y,o.x1-o.x0,(o.bot||WATER_Y)-o.y);ctx.strokeStyle="#ffffffaa";ctx.lineWidth=2;ctx.beginPath();
       for(let x=o.x0;x<=o.x1;x+=10){const y=o.y+Math.sin(x*.05+time*3)*3;x===o.x0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();},

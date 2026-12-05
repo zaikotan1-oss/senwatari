@@ -22,3 +22,16 @@ tools/gen_run.py
 tools/add_themes.py
 tools/plan600.py
 tools/append600.py
+# 301〜600 面の作り直し（2026-11-25）の道具と作業の残り
+tools/g4.py
+tools/names_g4.py
+tools/nodraw_g4.py
+tools/period_g4.py
+tools/plan_g4.py
+tools/replace600.py
+tools/sheet.py
+tools/swap_g4.py
+tools/typeinfo.js
+tools/_a/
+tools/_o_dbg.py
+/*.jpg
